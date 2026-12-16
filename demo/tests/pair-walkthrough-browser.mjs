@@ -31,11 +31,36 @@ const context=await browser.newContext({viewport:{width:1600,height:1100}});
 await context.addInitScript(()=>localStorage.setItem('ggf-native-geometry-tour-v2','seen'));
 const page=await context.newPage(),errors=[];let posts=0;
 page.on('pageerror',e=>errors.push(e.message));
+page.on('console',message=>{
+ if(message.type()==='error' && /shader|webgl/i.test(message.text()))errors.push(message.text());
+});
 page.on('request',r=>{if(r.method()==='POST'&&r.url().endsWith('/api/infer'))posts++});
 async function ready(group){await page.waitForFunction(g=>document.querySelectorAll(`.pair-method[data-highlighted-group="${g}"] canvas`).length===4,group);}
 try{
- await page.goto('http://127.0.0.1:5173',{waitUntil:'networkidle',timeout:120000});await ready(0);
+ await page.goto('http://127.0.0.1:5173',{waitUntil:'networkidle',timeout:120000});await ready(59);
  assert.equal(await page.getByRole('button',{name:'Reviewed pairs',exact:true}).getAttribute('aria-pressed'),'true');
+ const highlights=page.getByRole('region',{name:'GGF highlights'}).getByRole('button');
+ assert.equal(await highlights.count(),3);
+ assert.equal(await highlights.first().getAttribute('aria-pressed'),'true');
+ const qualifying=[];
+ for(let index=0;index<225;index++){
+  const matches=manifest.methods.every(({id})=>{
+   const pair=data.methods[id][Math.floor(index/3)].pairs[index%3];
+   return Object.values(pair.majority).every(vote=>vote===(id==='ggf'?'yes':'no'));
+  });
+  if(matches)qualifying.push(index);
+ }
+ assert.deepEqual(qualifying,[6,42,177]);
+ for(const group of [2,14,59]){
+  const button=highlights.filter({hasText:'Group '+String(group).padStart(2,'0')});
+  await button.click();
+  await ready(group);
+  assert.equal(await button.getAttribute('aria-pressed'),'true');
+  const first=data.methods.ggf[group].pairs[0].views[0];
+  await page.waitForFunction(view=>document.querySelector('.atlas-source-caption')?.textContent==='Image '+view.imageId+' · patch '+view.patches[0],first);
+ }
+ await page.getByLabel('Walkthrough group',{exact:true}).selectOption('0');
+ await ready(0);
  assert(await page.getByRole('button',{name:'Previous reviewed pair'}).isDisabled());
  for(const group of [0,32,69,74])for(const pairIndex of [0,1,2]){
   await page.getByLabel('Walkthrough group',{exact:true}).selectOption(String(group));
@@ -76,6 +101,8 @@ try{
  const projected=points.map(point=>{const v=new THREE.Vector3(...point.xyz).sub(center).multiplyScalar(scale).project(camera);return {...point,x:rect.x+(v.x*.5+.5)*rect.width,y:rect.y+(-v.y*.5+.5)*rect.height,z:v.z}});
  const point=projected.find(p=>p.z>-1&&p.z<1&&p.x>rect.x+20&&p.x<rect.x+rect.width-20&&p.y>rect.y+20&&p.y<rect.y+rect.height-20);assert(point);
  let nearest=null,distance=150;for(const p of projected){const d=(p.x-point.x)**2+(p.y-point.y)**2;if(d<distance){nearest=p;distance=d}}
+ await page.mouse.move(point.x,point.y);
+ await card.locator('.point-hover').waitFor({state:'visible'});
  await page.mouse.click(point.x,point.y);
  await page.waitForFunction(({image,patch})=>document.querySelector('.atlas-source-caption')?.textContent===`Image ${image} · patch ${patch}`,{image:manifest.imageIds[Math.floor(nearest.id/196)],patch:nearest.id%196});
  assert.equal(await page.getByRole('button',{name:'Reviewed pairs',exact:true}).getAttribute('aria-pressed'),'true');

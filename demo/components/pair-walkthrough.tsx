@@ -7,9 +7,39 @@ export type OriginalPair={pair:number;views:PairView[];unavailable:boolean;major
 export type PairGroup={group:number;case_id:string;pairs:OriginalPair[]};
 export type PairArchive={seed:number;steps:number;total_pairs:number;methods:Record<string,PairGroup[]>;crops:Record<string,{src:string;pixel_sha256:string}>;contexts:{context:string;sha256:string}[];rubrics:{semantic_rubric:string;visual_rubric:string;unavailable:string}};
 
+const featuredGroups = [
+ {group:59, theme:'Computer monitors'},
+ {group:2, theme:'Car body panels'},
+ {group:14, theme:'Wing feathers'},
+];
+export const openingGroup = featuredGroups[0].group;
+
+export function FeaturedPairs({archive,cursor,onSelect}:{
+ archive:PairArchive;
+ cursor:number;
+ onSelect:(cursor:number)=>void;
+}){
+ return <section className="featured-pairs" aria-label="GGF highlights">
+  <div>
+   <h2>GGF highlights</h2>
+   <p>These three examples earned majority votes of “yes” for GGF and “no” for each other method on both shared meaning and visual structure. Each method uses its own images.</p>
+  </div>
+  {featuredGroups.map(({group,theme})=>{
+   const pair=archive.methods.ggf[group].pairs[0];
+   const index=group*3;
+   return <button key={group} aria-pressed={cursor===index} onClick={()=>onSelect(index)}>
+    <span className="featured-views">{pair.views.map(view=>
+     <img key={view.imageId} src={archive.crops[String(view.imageId)].src} alt="" width={46} height={46}/>
+    )}</span>
+    <span><strong>{theme}</strong>Group {String(group).padStart(2,'0')} · Pair 1</span>
+   </button>;
+  })}
+ </section>;
+}
+
 export function PairNavigator({cursor,onChange}:{cursor:number;onChange:(cursor:number)=>void}){
  return <section className="pair-navigation" data-tour="examples" aria-label="Original pair walkthrough">
-  <div><span className="eyebrow">ORIGINAL BLINDED PAIRS · SEED 21</span><h2>Pair {cursor+1} <span>of 225 per method</span></h2><p>Every group, every fixed pair, including exceptions. Each method has its own groups and image selections.</p></div>
+  <div><span className="eyebrow">ORIGINAL BLINDED PAIRS · SEED 21</span><h2>Pair {cursor+1} <span>of 225 per method</span></h2><p>Browse all 75 groups. The same group number can represent different concepts across methods.</p></div>
   <div className="pair-navigation-controls"><button aria-label="Previous reviewed pair" disabled={cursor===0} onClick={()=>onChange(cursor-1)}><ArrowLeft size={16}/>Previous</button><label>Group<select aria-label="Walkthrough group" value={Math.floor(cursor/3)} onChange={e=>onChange(Number(e.target.value)*3+cursor%3)}>{Array.from({length:75},(_,g)=><option key={g} value={g}>{String(g).padStart(2,'0')}</option>)}</select></label><label>Pair<select aria-label="Fixed review pair" value={cursor%3} onChange={e=>onChange(Math.floor(cursor/3)*3+Number(e.target.value))}>{[0,1,2].map(p=><option key={p} value={p}>{p+1} / 3</option>)}</select></label><button aria-label="Next reviewed pair" disabled={cursor===224} onClick={()=>onChange(cursor+1)}>Next<ArrowRight size={16}/></button></div>
   <div className="pair-progress" aria-hidden="true"><i style={{width:(cursor+1)/225*100+'%'}}/></div>
  </section>;

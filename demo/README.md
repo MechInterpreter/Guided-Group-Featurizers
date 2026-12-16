@@ -11,6 +11,8 @@ npm run dev
 
 Open http://127.0.0.1:5173. The default walkthrough includes all 225 original seed-21 pairs for each of GGF, SLiCS, supervised Vanilla BSF and Vanilla BSF. It preserves marked regions, pixel-verified lossless crops, all three GPT judgments, disagreements and exceptions. Group numbers are method-specific. Research evidence separately shows seven-order aggregates and Gemini results.
 
+The walkthrough opens on Group 59, Pair 1. The three highlight buttons jump to the only seed-21 rows where GGF has a yes majority on both semantic and visual judgments and all three other methods have a no majority on both. These are selected illustrations. Each method has its own images and groups. Use Research evidence for aggregate comparisons.
+
 Click a marked patch, a patch zoom or a bright geometry point to update the linked inspector. Native clouds use frozen group-specific PCA of actual decoded responses. The optional UMAP is a shared map of DINOv3 inputs. Coordinates are not rearranged by theme. Explore mode retains co-activation and original group evidence. Take a tour explains each control.
 
 ## Local live inference
